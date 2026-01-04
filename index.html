@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎯 脱線トラッカー Pro v3</title>
+<style>
+:root {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #14b8a6;
+  --accent-dark: #0d9488;
+  --green: #34d399;
+  --yellow: #fbbf24;
+  --orange: #fb923c;
+  --red: #ef4444;
+  --border: #475569;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { 
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-text-size-adjust: 100%;
+}
+.container { max-width: 800px; margin: 0 auto; padding: 12px; }
+h1 { font-size: 22px; text-align: center; margin-bottom: 4px; }
+.subtitle { color: var(--text-secondary); font-size: 13px; text-align: center; margin-bottom: 16px; }
+
+/* タブ */
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+.tab.active {
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+  color: white;
+}
+
+.card {
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .badge {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 15px;
+  margin-bottom: 10px;
+  resize: none;
+}
+textarea { min-height: 150px; font-size: 13px; line-height: 1.6; }
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+.btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn:active { opacity: 0.8; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+  color: white;
+}
+.btn-primary:disabled { background: var(--bg-tertiary); color: var(--text-muted); cursor: not-allowed; }
+.btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+.btn-small { width: auto; padding: 8px 16px; font-size: 13px; }
+
+/* 録音ボタン */
+.rec-btn-wrap { text-align: center; margin: 20px 0; }
+.rec-btn {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+}
+.rec-btn.recording {
+  background: var(--red);
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
+}
+.rec-btn svg { width: 36px; height: 36px; fill: white; }
+.rec-btn .stop-icon { width: 28px; height: 28px; background: white; border-radius: 4px; }
+.rec-status { text-align: center; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+
+/* メーター */
+.meter-container { margin: 16px 0; }
+.meter-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.meter-value { font-size: 32px; font-weight: bold; }
+.meter-bar { height: 20px; background: var(--bg-tertiary); border-radius: 10px; overflow: hidden; }
+.meter-fill { height: 100%; transition: all 0.5s ease; border-radius: 10px; }
+.meter-label { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+
+/* 現在の発話 */
+.current-speech {
+  background: var(--bg-tertiary);
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 0;
+  min-height: 60px;
+}
+.current-speech-label { color: var(--accent); font-size: 12px; margin-bottom: 6px; }
+.current-speech-text { font-size: 14px; line-height: 1.5; color: var(--text-primary); }
+
+.topic-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.topic-label { color: var(--text-secondary); font-size: 11px; margin-bottom: 4px; }
+.topic-text { font-weight: 600; font-size: 15px; word-break: break-word; }
+.topic-auto { background: var(--accent); color: white; font-size: 10px; padding: 2px 8px; border-radius: 20px; margin-left: 8px; }
+.keywords-wrap { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.keyword-tag { background: var(--bg-tertiary); color: var(--text-secondary); font-size: 11px; padding: 4px 10px; border-radius: 12px; }
+.keyword-tag.main { background: var(--accent-dark); color: white; }
+.graph-container {
+  height: 200px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  margin: 12px 0;
+  position: relative;
+}
+.graph-canvas { width: 100%; height: 100%; display: block; }
+.map-container {
+  min-height: 380px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+.map-svg { width: 100%; height: 380px; display: block; }
+.map-legend { display: flex; gap: 10px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
+.map-legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+.map-legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.flow-container { background: var(--bg-primary); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.flow-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.flow-item { font-size: 11px; padding: 5px 12px; border-radius: 16px; color: white; white-space: nowrap; }
+.flow-arrow { color: var(--text-muted); font-size: 12px; }
+.segment-container { max-height: 500px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.segment-item {
+  padding: 14px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border-left: 4px solid;
+}
+.segment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+.segment-num { font-size: 12px; color: var(--text-secondary); }
+.segment-score { font-size: 14px; font-weight: bold; }
+.segment-text { font-size: 13px; line-height: 1.7; color: var(--text-primary); word-break: break-word; }
+.segment-meta { margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+.segment-tag { display: inline-block; background: var(--bg-secondary); padding: 3px 8px; border-radius: 8px; margin: 2px 4px 2px 0; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.stat { background: var(--bg-tertiary); border-radius: 10px; padding: 12px 8px; text-align: center; }
+.stat-value { font-size: 20px; font-weight: bold; }
+.stat-label { color: var(--text-secondary); font-size: 10px; margin-top: 2px; }
+.hide { display: none !important; }
+.green { color: var(--green); }
+.yellow { color: var(--yellow); }
+.orange { color: var(--orange); }
+.red { color: var(--red); }
+.bg-green { background-color: var(--green); }
+.bg-yellow { background-color: var(--yellow); }
+.bg-orange { background-color: var(--orange); }
+.bg-red { background-color: var(--red); }
+.border-green { border-color: var(--green); }
+.border-yellow { border-color: var(--yellow); }
+.border-orange { border-color: var(--orange); }
+.border-red { border-color: var(--red); }
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  color: var(--text-secondary);
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--bg-tertiary);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress-bar {
+  width: 100%;
+  max-width: 200px;
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.error-box {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: var(--red);
+  font-size: 13px;
+}
+.info-box {
+  background: rgba(20, 184, 166, 0.15);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.footer { text-align: center; color: var(--text-muted); font-size: 11px; margin-top: 20px; padding-bottom: 20px; }
+@media (max-width: 480px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat-value { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎯 脱線トラッカー Pro v3</h1>
+  <p class="subtitle">改善版NLPで会話の脱線を高精度検出</p>
+
+  <!-- エラー表示エリア -->
+  <div id="error-area" class="hide"></div>
+
+  <!-- タブ -->
+  <div class="tabs">
+    <button class="tab active" data-tab="realtime">🎤 リアルタイム</button>
+    <button class="tab" data-tab="log">📝 ログ分析</button>
+  </div>
+
+  <!-- ==================== リアルタイムモード ==================== -->
+  <div id="realtime-mode">
+    <!-- セットアップ画面 -->
+    <div id="rt-setup">
+      <div class="card">
+        <div class="card-title">📍 本題を設定（任意）</div>
+        <input type="text" id="rt-topic-input" placeholder="空欄なら会話から自動検出します">
+        <p style="color:var(--text-muted);font-size:11px;margin-top:-6px">例: プロジェクト進捗、来期予算の検討</p>
+      </div>
+      <div class="info-box">
+        <strong>v3 改善点:</strong><br>
+        ✓ 冒頭の挨拶・雑談をスキップして本題検出<br>
+        ✓ 文字起こしノイズを自動除去<br>
+        ✓ 頻出語を本題キーワードに自動追加<br>
+        ✓ 急な話題変化を検出
+      </div>
+      <button class="btn btn-primary" id="btn-rt-start">録音を開始</button>
+    </div>
+
+    <!-- 録音中画面 -->
+    <div id="rt-session" class="hide">
+      <!-- 本題表示 -->
+      <div class="card">
+        <div class="topic-row">
+          <div style="flex:1">
+            <div class="topic-label">📍 本題</div>
+            <div>
+              <span class="topic-text" id="rt-topic-display">検出中...</span>
+              <span class="topic-auto hide" id="rt-auto-badge">自動検出</span>
+            </div>
+            <div class="keywords-wrap" id="rt-keywords"></div>
+          </div>
+          <button class="btn btn-secondary btn-small" id="btn-rt-reset">リセット</button>
+        </div>
+      </div>
+
+      <!-- メーター -->
+      <div class="card">
+        <div class="meter-container">
+          <div class="meter-header">
+            <span style="color:var(--text-secondary)">脱線メーター</span>
+            <span class="meter-value green" id="rt-meter-value">0%</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill bg-green" id="rt-meter-fill" style="width:0%"></div>
+          </div>
+          <div class="meter-label">
+            <span id="rt-meter-status">🟢 本題キープ</span>
+            <span>平均: <span id="rt-avg">0</span>%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 録音ボタン -->
+      <div class="rec-btn-wrap">
+        <button class="rec-btn" id="btn-rt-rec">
+          <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+        </button>
+        <div class="rec-status" id="rt-rec-status">タップで録音開始</div>
+      </div>
+
+      <!-- 現在の発話 -->
+      <div class="current-speech hide" id="rt-current-speech">
+        <div class="current-speech-label">🎤 認識中...</div>
+        <div class="current-speech-text" id="rt-current-text"></div>
+      </div>
+
+      <!-- グラフ -->
+      <div class="card">
+        <div class="card-title">📈 脱線度グラフ</div>
+        <div class="graph-container">
+          <canvas id="rt-graph" class="graph-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- マップ -->
+      <div class="card">
+        <div class="card-title">🗺️ 脱線マップ</div>
+        <div class="map-container">
+          <svg id="rt-map" class="map-svg"></svg>
+        </div>
+        <div class="map-legend">
+          <div class="map-legend-item"><div class="map-legend-dot bg-green"></div>本題</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-yellow"></div>関連</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-orange"></div>脱線</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-red"></div>無関係</div>
+        </div>
+      </div>
+
+      <!-- セグメント一覧 -->
+      <div class="card">
+        <div class="card-title">📝 発話履歴 <span class="badge" id="rt-seg-count">0件</span></div>
+        <div class="segment-container" id="rt-segments">
+          <div style="text-align:center;color:var(--text-muted);padding:20px">録音を開始すると表示されます</div>
+        </div>
+      </div>
+
+      <!-- 統計 -->
+      <div class="stats">
+        <div class="stat"><div class="stat-value" id="rt-stat-total">0</div><div class="stat-label">発話数</div></div>
+        <div class="stat"><div class="stat-value green" id="rt-stat-avg">0%</div><div class="stat-label">平均脱線度</div></div>
+        <div class="stat"><div class="stat-value" id="rt-stat-ontopic">0</div><div class="stat-label">本題</div></div>
+        <div class="stat"><div class="stat-value orange" id="rt-stat-offtopic">0</div><div class="stat-label">脱線</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ログ分析モード ==================== -->
+  <div id="log-mode" class="hide">
+    <!-- 入力画面 -->
+    <div id="log-setup">
+      <div class="card">
+        <div class="card-title">📍 本題を設定（任意）</div>
+        <input type="text" id="log-topic-input" placeholder="空欄ならログから自動推定します">
+        <p style="color:var(--text-muted);font-size:11px;margin-top:-6px">例: プロジェクト進捗の確認、来期予算の検討</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 会議ログを貼り付け</div>
+        <textarea id="log-text-input" placeholder="会議の文字起こしテキストを貼り付けてください...&#10;&#10;タイムスタンプや話者名が含まれていても大丈夫です。"></textarea>
+        <button class="btn btn-primary" id="btn-log-analyze" disabled>分析開始</button>
+      </div>
+      <div class="info-box">
+        <strong>v3 改善点:</strong><br>
+        ✓ 冒頭の挨拶・雑談をスキップして本題検出<br>
+        ✓ 「はいはいはい」等のノイズを自動除去<br>
+        ✓ 頻出語を本題キーワードに自動追加<br>
+        ✓ 前後セグメントの連続性を考慮<br>
+        ✓ トピックシフト（話題転換）を検出
+      </div>
+    </div>
+
+    <!-- 分析中画面 -->
+    <div id="log-loading" class="hide card">
+      <div class="loading">
+        <div class="spinner"></div>
+        <div id="log-loading-text">分析中...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="log-progress-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="log-result" class="hide">
+      <!-- 本題 -->
+      <div class="card">
+        <div class="topic-row">
+          <div style="flex:1">
+            <div class="topic-label">📍 検出した本題</div>
+            <div>
+              <span class="topic-text" id="log-topic-display"></span>
+              <span class="topic-auto hide" id="log-auto-badge">自動推定</span>
+            </div>
+            <div class="keywords-wrap" id="log-keywords"></div>
+          </div>
+          <button class="btn btn-secondary btn-small" id="btn-log-reset">新規分析</button>
+        </div>
+      </div>
+
+      <!-- 分析情報 -->
+      <div class="card" id="log-analysis-info">
+        <div class="card-title">📊 分析情報</div>
+        <div id="log-analysis-details" style="font-size:12px;color:var(--text-secondary)"></div>
+      </div>
+
+      <!-- 話題の流れ -->
+      <div class="card">
+        <div class="card-title">🔄 話題の流れ <span class="badge" id="log-chapter-count"></span></div>
+        <div class="flow-container" id="log-flow"></div>
+      </div>
+
+      <!-- グラフ -->
+      <div class="card">
+        <div class="card-title">📈 脱線度グラフ</div>
+        <div class="graph-container">
+          <canvas id="log-graph" class="graph-canvas"></canvas>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px">
+          <span>平均: <span id="log-stat-avg-inline" class="green">0%</span></span>
+          <span style="color:var(--text-muted)">最大: <span id="log-stat-max">0%</span></span>
+        </div>
+      </div>
+
+      <!-- マップ -->
+      <div class="card">
+        <div class="card-title">🗺️ 脱線マップ</div>
+        <div class="map-container">
+          <svg id="log-map" class="map-svg"></svg>
+        </div>
+        <div class="map-legend">
+          <div class="map-legend-item"><div class="map-legend-dot bg-green"></div>本題 (0-25%)</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-yellow"></div>関連 (26-50%)</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-orange"></div>脱線 (51-75%)</div>
+          <div class="map-legend-item"><div class="map-legend-dot bg-red"></div>無関係 (76-100%)</div>
+        </div>
+      </div>
+
+      <!-- セグメント詳細 -->
+      <div class="card">
+        <div class="card-title">📝 セグメント詳細 <span class="badge" id="log-segment-count"></span></div>
+        <div class="segment-container" id="log-segments"></div>
+      </div>
+
+      <!-- 統計 -->
+      <div class="stats">
+        <div class="stat"><div class="stat-value" id="log-stat-total">0</div><div class="stat-label">セグメント</div></div>
+        <div class="stat"><div class="stat-value green" id="log-stat-avg">0%</div><div class="stat-label">平均脱線度</div></div>
+        <div class="stat"><div class="stat-value" id="log-stat-ontopic">0</div><div class="stat-label">本題</div></div>
+        <div class="stat"><div class="stat-value orange" id="log-stat-offtopic">0</div><div class="stat-label">脱線</div></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer">ローカル処理・データ送信なし | v3.0</p>
+</div>
+
+<script>
+"use strict";
+
+// ============================================================
+// グローバル状態
+// ============================================================
+let logAnalysisResults = null;
+
+let rtState = {
+  isRecording: false,
+  recognition: null,
+  segments: [],
+  topicInfo: null,
+  topicVector: null,
+  vocabulary: [],
+  idf: new Map(),
+  accumulatedText: '',
+  processInterval: null,
+  userTopic: ''
+};
+
+// ============================================================
+// ユーティリティ関数
+// ============================================================
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function getLevel(score) {
+  if (score <= 25) return { label: '本題', color: 'green', emoji: '🟢', bg: '#34d399' };
+  if (score <= 50) return { label: '関連', color: 'yellow', emoji: '🟡', bg: '#fbbf24' };
+  if (score <= 75) return { label: '脱線', color: 'orange', emoji: '🟠', bg: '#fb923c' };
+  return { label: '無関係', color: 'red', emoji: '🔴', bg: '#ef4444' };
+}
+
+function showError(message) {
+  const area = $('error-area');
+  area.classList.remove('hide');
+  const box = document.createElement('div');
+  box.className = 'error-box';
+  box.textContent = message;
+  area.innerHTML = '';
+  area.appendChild(box);
+}
+
+function clearError() {
+  $('error-area').classList.add('hide');
+  $('error-area').innerHTML = '';
+}
+
+function updateProgress(percent, text) {
+  $('log-progress-bar').style.width = percent + '%';
+  if (text) $('log-loading-text').textContent = text;
+}
+
+function nextFrame() {
+  return new Promise(resolve => requestAnimationFrame(resolve));
+}
+
+// ============================================================
+// 【改善1】ノイズ除去
+// ============================================================
+
+/**
+ * 文字起こしノイズパターン
+ */
+const NOISE_PATTERNS = [
+  // 相槌の繰り返し
+  /(?:はい){3,}/g,
+  /(?:うん){3,}/g,
+  /(?:ええ){3,}/g,
+  /(?:そう){3,}/g,
+  /(?:なるほど){2,}/g,
+  // フィラー
+  /(?:えー+と?|あー+|うー+ん?|んー+)/g,
+  /(?:まあ|えっと|あのー?|そのー?){2,}/g,
+  // 誤認識っぽいパターン
+  /ご視聴ありがとうございました/g,
+  /チャンネル登録/g,
+  // 笑い
+  /(?:笑|w|ｗ){3,}/g,
+  // 無意味な繰り返し
+  /(.)\1{4,}/g,
+];
+
+/**
+ * 挨拶・雑談パターン（本題検出時にスキップ）
+ */
+const GREETING_PATTERNS = [
+  /おはよう/,
+  /こんにちは/,
+  /こんばんは/,
+  /お疲れ様/,
+  /おつかれ/,
+  /明けまして/,
+  /よろしく/,
+  /ありがとう/,
+  /すみません/,
+  /失礼/,
+  /どうも/,
+  /久しぶり/,
+  /元気/,
+  /調子/,
+  /天気/,
+  /寒い|暑い|涼しい|暖かい/,
+  /週末|休み|連休/,
+];
+
+/**
+ * テキストからノイズを除去
+ */
+function removeNoise(text) {
+  if (!text) return '';
+  let cleaned = text;
+  
+  for (const pattern of NOISE_PATTERNS) {
+    cleaned = cleaned.replace(pattern, ' ');
+  }
+  
+  // 連続する空白を整理
+  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+  
+  return cleaned;
+}
+
+/**
+ * 挨拶・雑談セグメントかどうか判定
+ */
+function isGreetingSegment(text) {
+  if (!text || text.length > 100) return false;
+  
+  const lowerText = text.toLowerCase();
+  let matchCount = 0;
+  
+  for (const pattern of GREETING_PATTERNS) {
+    if (pattern.test(lowerText)) {
+      matchCount++;
+    }
+  }
+  
+  // 挨拶パターンが2つ以上、または短文で1つ以上
+  return matchCount >= 2 || (text.length < 50 && matchCount >= 1);
+}
+
+// ============================================================
+// 形態素解析（改善版）
+// ============================================================
+
+const STOP_WORDS = new Set([
+  'の', 'に', 'は', 'を', 'た', 'が', 'で', 'て', 'と', 'し', 'れ', 'さ',
+  'ある', 'いる', 'する', 'なる', 'こと', 'これ', 'それ', 'あれ', 'この', 'その', 'あの',
+  'よう', 'もの', 'ところ', 'ため', 'ほう', 'わけ', 'はず', 'つもり',
+  'ます', 'です', 'だ', 'である', 'ない', 'なかっ', 'なく', 'なけれ',
+  'という', 'といっ', 'として', 'について', 'に関し', 'によっ', 'によれ',
+  'から', 'まで', 'より', 'など', 'くらい', 'ぐらい', 'ほど',
+  'また', 'および', 'または', 'あるいは', 'そして', 'しかし', 'ただし', 'なお',
+  'ん', 'っ', 'ー', '的', '性', '化', '感', '間', '上', '下', '中', '内', '外',
+  '思う', '言う', '見る', '聞く', '知る', '分かる', 'わかる', '考える',
+  '良い', 'よい', 'いい', '悪い', '多い', '少ない', '大きい', '小さい', '高い', '低い',
+  '今', '後', '前', '次', '先', '最', '各', '全', '他', '同', '別', '新', '旧',
+  'そう', 'どう', 'こう', 'ああ', 'まあ', 'ちょっと', 'やっぱり', 'やはり',
+  '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '百', '千', '万',
+  '年', '月', '日', '時', '分', '秒', '回', '個', '人', '件', '点', '円', '％',
+  // 追加：相槌・フィラー
+  'はい', 'ええ', 'うん', 'あー', 'えー', 'うーん', 'なるほど', 'そうですね'
+]);
+
+/**
+ * 内蔵辞書（ビジネス・会議でよく使われる単語）
+ */
+const BUILTIN_DICT = new Set([
+  // 会議・進行
+  '進捗', '確認', '報告', '共有', '検討', '議論', '決定', '承認', '提案', '説明',
+  '質問', '回答', '意見', '結論', '課題', '問題', '解決', '対応', '対策', '改善',
+  '計画', '予定', '目標', '方針', '戦略', '施策', '実施', '実行', '完了', '終了',
+  '開始', '着手', '継続', '中止', '延期', '変更', '修正', '更新', '追加', '削除',
+  // プロジェクト
+  'プロジェクト', 'タスク', 'スケジュール', 'マイルストーン', 'デッドライン',
+  'リソース', 'コスト', '予算', '見積', '工数', '納期', '期限', '期日',
+  // 開発
+  '開発', '設計', '実装', 'テスト', 'レビュー', 'デバッグ', 'リリース', 'デプロイ',
+  '機能', '仕様', '要件', 'バグ', 'エラー', '改修', '保守', '運用',
+  'API', 'サーバー', 'クライアント', 'フロント', 'バック', 'データベース',
+  // ビジネス
+  '売上', '利益', '収益', '成長', '拡大', '増加', '減少',
+  '顧客', 'ユーザー', 'クライアント', '取引先', 'パートナー', '競合',
+  '市場', 'シェア', 'ニーズ', '需要', '分析', '調査',
+  '営業', 'マーケティング', '広告', '宣伝', 'プロモーション', 'キャンペーン',
+  '契約', '交渉', '提携', '協力', '連携',
+  // 組織
+  'チーム', '部署', '部門', '組織', '会社', 'メンバー', 'リーダー', 'マネージャー',
+  '担当', '責任者', '上司', '部下',
+  // 資料
+  '資料', 'ドキュメント', '書類', 'ファイル', 'データ', '情報', '内容',
+  'システム', 'ツール', 'サービス', 'アプリ', '導入', '活用', '利用', '管理',
+  // 転職・採用関連（前回のログで出現）
+  '転職', '採用', '面接', '応募', '求人', 'リファラル', 'オファー', '年収', '給与',
+  'カジュアル', '説明会', '入社', '退職', '異動',
+  // 日常会話（脱線検出用）
+  '天気', '週末', '休日', '旅行', '食事', 'ランチ', '飲み会', 'イベント',
+  'バーベキュー', '趣味', '映画', '音楽', 'スポーツ', '野球', 'サッカー',
+  '家族', '子供', 'ペット', '引っ越し', '結婚', '誕生日', '芝生', '庭'
+]);
+
+/**
+ * 人名っぽいパターン（除外用）
+ */
+function isLikelyName(word) {
+  if (/^[一-龯]{1,2}[田中村山川島崎本木林森井口藤原野辺谷]$/.test(word)) return true;
+  if (/さん$/.test(word)) return true;
+  if (/^[一-龯]{1,2}(くん|君|ちゃん)$/.test(word)) return true;
+  return false;
+}
+
+/**
+ * 強化版トークナイザ（内蔵辞書 + パターンマッチング）
+ */
+function tokenize(text) {
+  if (!text) return [];
+  
+  // まずノイズを除去
+  const cleanedText = removeNoise(text);
+  if (!cleanedText) return [];
+  
+  const result = [];
+  const seen = new Set();
+  
+  // 1. 内蔵辞書からマッチ（最優先・高重み）
+  for (const word of BUILTIN_DICT) {
+    if (cleanedText.includes(word) && !seen.has(word)) {
+      seen.add(word);
+      result.push({ word: word, pos: '名詞', surface: word, weight: 2.0 });
+    }
+  }
+  
+  // 2. カタカナ語（3文字以上）
+  const katakana = cleanedText.match(/[ァ-ヶー]{3,}/g) || [];
+  for (const w of katakana) {
+    if (!STOP_WORDS.has(w) && !seen.has(w) && w.length >= 3) {
+      seen.add(w);
+      result.push({ word: w, pos: '名詞', surface: w, weight: 1.5 });
+    }
+  }
+  
+  // 3. 漢字語（2文字以上）- 人名除外
+  const kanji = cleanedText.match(/[一-龯]{2,8}/g) || [];
+  for (const w of kanji) {
+    if (!isLikelyName(w) && !STOP_WORDS.has(w) && !seen.has(w)) {
+      seen.add(w);
+      result.push({ word: w, pos: '名詞', surface: w, weight: 1.0 });
+    }
+  }
+  
+  // 4. 「〜の〜」パターンから重要語抽出
+  const noMatches = cleanedText.match(/([一-龯ァ-ヶー]{2,})の([一-龯ァ-ヶー]{2,})/g) || [];
+  for (const match of noMatches) {
+    const parts = match.split('の');
+    for (const p of parts) {
+      if (p.length >= 2 && !STOP_WORDS.has(p) && !seen.has(p) && !isLikelyName(p)) {
+        seen.add(p);
+        result.push({ word: p, pos: '名詞', surface: p, weight: 1.2 });
+      }
+    }
+  }
+  
+  // 5. 英字（3文字以上、大文字含む略語優先）
+  const alpha = cleanedText.match(/[A-Za-zａ-ｚＡ-Ｚ]{3,}/g) || [];
+  for (const w of alpha) {
+    const word = w.toUpperCase() === w ? w : w.toLowerCase();
+    if (!STOP_WORDS.has(word.toLowerCase()) && !seen.has(word.toLowerCase())) {
+      seen.add(word.toLowerCase());
+      const weight = w.toUpperCase() === w ? 1.8 : 1.0; // 略語は重み増
+      result.push({ word: word, pos: '名詞', surface: w, weight });
+    }
+  }
+  
+  return result;
+}
+
+// ============================================================
+// TF-IDF計算
+// ============================================================
+
+function computeTfIdf(documents) {
+  const N = documents.length;
+  if (N === 0) return { vectors: [], vocabulary: [], docTokens: [], idf: new Map() };
+  
+  const df = new Map();
+  const docTokens = [];
+  
+  for (const doc of documents) {
+    const tokens = tokenize(doc);
+    const tf = new Map();
+    for (const t of tokens) {
+      // 重み付きカウント
+      tf.set(t.word, (tf.get(t.word) || 0) + (t.weight || 1));
+    }
+    docTokens.push(tf);
+    for (const word of tf.keys()) {
+      df.set(word, (df.get(word) || 0) + 1);
+    }
+  }
+  
+  const vocabulary = [];
+  for (const [word, count] of df) {
+    // 出現頻度のフィルタリング（1回以上、80%以下）
+    if (count >= 1 && count <= N * 0.85) {
+      vocabulary.push(word);
+    }
+  }
+  vocabulary.sort();
+  
+  // IDF計算
+  const idf = new Map();
+  for (const word of vocabulary) {
+    const docFreq = df.get(word) || 1;
+    idf.set(word, Math.log((N + 1) / (docFreq + 1)) + 1);
+  }
+  
+  const vectors = [];
+  for (const tf of docTokens) {
+    const vec = new Float32Array(vocabulary.length);
+    let norm = 0;
+    for (let i = 0; i < vocabulary.length; i++) {
+      const word = vocabulary[i];
+      const termFreq = tf.get(word) || 0;
+      const tfidf = termFreq * (idf.get(word) || 0);
+      vec[i] = tfidf;
+      norm += tfidf * tfidf;
+    }
+    norm = Math.sqrt(norm);
+    if (norm > 0) {
+      for (let i = 0; i < vec.length; i++) {
+        vec[i] /= norm;
+      }
+    }
+    vectors.push(vec);
+  }
+  
+  return { vectors, vocabulary, docTokens, idf, df };
+}
+
+function cosineSimilarity(vec1, vec2) {
+  if (!vec1 || !vec2 || vec1.length !== vec2.length) return 0;
+  let dot = 0;
+  for (let i = 0; i < vec1.length; i++) {
+    dot += vec1[i] * vec2[i];
+  }
+  return Math.max(0, Math.min(1, dot));
+}
+
+function averageVectors(vectors) {
+  if (vectors.length === 0) return null;
+  const dim = vectors[0].length;
+  const avg = new Float32Array(dim);
+  for (const vec of vectors) {
+    for (let i = 0; i < dim; i++) {
+      avg[i] += vec[i];
+    }
+  }
+  let norm = 0;
+  for (let i = 0; i < dim; i++) {
+    avg[i] /= vectors.length;
+    norm += avg[i] * avg[i];
+  }
+  norm = Math.sqrt(norm);
+  if (norm > 0) {
+    for (let i = 0; i < dim; i++) {
+      avg[i] /= norm;
+    }
+  }
+  return avg;
+}
+
+// ============================================================
+// クラスタリング
+// ============================================================
+
+function kMeansClustering(vectors, k, maxIter = 15) {
+  const n = vectors.length;
+  if (n === 0 || k <= 0) return { labels: [], centroids: [] };
+  
+  k = Math.min(k, n);
+  const dim = vectors[0].length;
+  
+  // K-means++初期化
+  const centroids = [];
+  const usedIndices = new Set();
+  
+  // 最初のセントロイドをランダムに選択
+  let firstIdx = Math.floor(Math.random() * n);
+  centroids.push(new Float32Array(vectors[firstIdx]));
+  usedIndices.add(firstIdx);
+  
+  // 残りのセントロイドを距離に基づいて選択
+  while (centroids.length < k) {
+    const distances = [];
+    let totalDist = 0;
+    
+    for (let i = 0; i < n; i++) {
+      if (usedIndices.has(i)) {
+        distances.push(0);
+        continue;
+      }
+      let minDist = Infinity;
+      for (const c of centroids) {
+        const sim = cosineSimilarity(vectors[i], c);
+        const dist = 1 - sim;
+        if (dist < minDist) minDist = dist;
+      }
+      distances.push(minDist * minDist);
+      totalDist += minDist * minDist;
+    }
+    
+    // 距離に比例した確率で選択
+    let r = Math.random() * totalDist;
+    for (let i = 0; i < n; i++) {
+      r -= distances[i];
+      if (r <= 0 && !usedIndices.has(i)) {
+        centroids.push(new Float32Array(vectors[i]));
+        usedIndices.add(i);
+        break;
+      }
+    }
+    
+    // フォールバック
+    if (centroids.length < k && usedIndices.size < n) {
+      for (let i = 0; i < n; i++) {
+        if (!usedIndices.has(i)) {
+          centroids.push(new Float32Array(vectors[i]));
+          usedIndices.add(i);
+          break;
+        }
+      }
+    }
+  }
+  
+  const labels = new Array(n).fill(0);
+  
+  for (let iter = 0; iter < maxIter; iter++) {
+    let changed = false;
+    for (let i = 0; i < n; i++) {
+      let bestCluster = 0;
+      let bestSim = -1;
+      for (let j = 0; j < k; j++) {
+        const sim = cosineSimilarity(vectors[i], centroids[j]);
+        if (sim > bestSim) {
+          bestSim = sim;
+          bestCluster = j;
+        }
+      }
+      if (labels[i] !== bestCluster) {
+        labels[i] = bestCluster;
+        changed = true;
+      }
+    }
+    
+    if (!changed) break;
+    
+    const sums = Array.from({ length: k }, () => new Float32Array(dim));
+    const counts = new Array(k).fill(0);
+    
+    for (let i = 0; i < n; i++) {
+      const c = labels[i];
+      counts[c]++;
+      for (let d = 0; d < dim; d++) {
+        sums[c][d] += vectors[i][d];
+      }
+    }
+    
+    for (let j = 0; j < k; j++) {
+      if (counts[j] > 0) {
+        let norm = 0;
+        for (let d = 0; d < dim; d++) {
+          centroids[j][d] = sums[j][d] / counts[j];
+          norm += centroids[j][d] * centroids[j][d];
+        }
+        norm = Math.sqrt(norm);
+        if (norm > 0) {
+          for (let d = 0; d < dim; d++) {
+            centroids[j][d] /= norm;
+          }
+        }
+      }
+    }
+  }
+  
+  return { labels, centroids };
+}
+
+function estimateK(n) {
+  if (n <= 3) return 1;
+  if (n <= 6) return 2;
+  if (n <= 12) return 3;
+  return Math.min(5, Math.max(2, Math.floor(Math.sqrt(n / 2))));
+}
+
+// ============================================================
+// セグメント分割
+// ============================================================
+
+const TRANSITION_MARKERS = [
+  'ところで', 'そういえば', '余談', '話変わ', '別の話', 'ちなみに',
+  'それはさておき', '閑話休題', 'さて', 'では', 'じゃあ',
+  '話は変わり', '本題に戻', '脱線', '余談だけど'
+];
+
+function splitIntoSegments(text) {
+  if (!text || typeof text !== 'string') return [];
+  
+  // 話者パターン
+  const speakerPattern = /^[ぁ-んァ-ヶー一-龯A-Za-z]{1,10}[:：]/;
+  
+  const rawSentences = [];
+  let current = '';
+  
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    current += char;
+    
+    if (char === '。' || char === '！' || char === '？' || char === '\n') {
+      if (current.trim().length > 0) {
+        rawSentences.push(current.trim());
+      }
+      current = '';
+    }
+  }
+  if (current.trim().length > 0) {
+    rawSentences.push(current.trim());
+  }
+  
+  const segments = [];
+  let buffer = '';
+  let lastSpeaker = '';
+  
+  for (let i = 0; i < rawSentences.length; i++) {
+    const sentence = rawSentences[i];
+    
+    const speakerMatch = sentence.match(speakerPattern);
+    const currentSpeaker = speakerMatch ? speakerMatch[0] : '';
+    const speakerChanged = currentSpeaker && lastSpeaker && currentSpeaker !== lastSpeaker;
+    
+    const hasTransition = TRANSITION_MARKERS.some(m => sentence.includes(m));
+    
+    const shouldSplit = 
+      speakerChanged ||
+      (hasTransition && buffer.length >= 20) ||
+      buffer.length >= 400 ||
+      (i === rawSentences.length - 1);
+    
+    if (shouldSplit && buffer.trim().length >= 15) {
+      // ノイズ除去してからプッシュ
+      const cleanedBuffer = removeNoise(buffer.trim());
+      if (cleanedBuffer.length >= 10) {
+        segments.push({
+          text: cleanedBuffer,
+          originalText: buffer.trim(),
+          index: segments.length,
+          hasTransition: TRANSITION_MARKERS.some(m => buffer.includes(m)),
+          speaker: lastSpeaker,
+          isGreeting: isGreetingSegment(cleanedBuffer)
+        });
+      }
+      buffer = sentence;
+    } else {
+      buffer += (buffer ? ' ' : '') + sentence;
+    }
+    
+    if (currentSpeaker) lastSpeaker = currentSpeaker;
+  }
+  
+  if (buffer.trim().length >= 15) {
+    const cleanedBuffer = removeNoise(buffer.trim());
+    if (cleanedBuffer.length >= 10) {
+      segments.push({
+        text: cleanedBuffer,
+        originalText: buffer.trim(),
+        index: segments.length,
+        hasTransition: TRANSITION_MARKERS.some(m => buffer.includes(m)),
+        speaker: lastSpeaker,
+        isGreeting: isGreetingSegment(cleanedBuffer)
+      });
+    }
+  }
+  
+  // セグメントが少なすぎる場合、文単位で再分割
+  if (segments.length <= 2 && rawSentences.length > 3) {
+    segments.length = 0;
+    for (let i = 0; i < rawSentences.length; i++) {
+      const sentence = rawSentences[i];
+      const cleaned = removeNoise(sentence.trim());
+      if (cleaned.length >= 10) {
+        segments.push({
+          text: cleaned,
+          originalText: sentence.trim(),
+          index: segments.length,
+          hasTransition: TRANSITION_MARKERS.some(m => sentence.includes(m)),
+          speaker: '',
+          isGreeting: isGreetingSegment(cleaned)
+        });
+      }
+    }
+  }
+  
+  return segments;
+}
+
+// ============================================================
+// 【改善2】本題推定（冒頭スキップ + 頻出語追加）
+// ============================================================
+
+function estimateMainTopic(segments, tfidfResult) {
+  if (segments.length === 0) return { text: '会話', keywords: [], skippedCount: 0 };
+  
+  // 【改善】冒頭の挨拶・雑談セグメントをスキップ
+  let startIndex = 0;
+  const maxSkip = Math.min(5, Math.floor(segments.length * 0.3)); // 最大30%または5セグメントまでスキップ
+  
+  for (let i = 0; i < maxSkip; i++) {
+    if (segments[i].isGreeting) {
+      startIndex = i + 1;
+    } else {
+      break; // 挨拶でないセグメントが見つかったら終了
+    }
+  }
+  
+  // スキップ後のセグメントから本題を検出
+  const contentSegments = segments.slice(startIndex);
+  if (contentSegments.length === 0) {
+    // 全部挨拶だった場合は最初から
+    startIndex = 0;
+  }
+  
+  const introCount = Math.min(5, contentSegments.length || segments.length);
+  const targetSegments = contentSegments.length > 0 ? contentSegments : segments;
+  const introIndices = [];
+  
+  for (let i = 0; i < introCount; i++) {
+    introIndices.push(startIndex + i);
+  }
+  
+  // 本題セグメントのベクトル平均
+  const introVectors = introIndices
+    .filter(idx => idx < tfidfResult.vectors.length)
+    .map(idx => tfidfResult.vectors[idx]);
+  const topicVector = averageVectors(introVectors);
+  
+  // キーワード抽出
+  const keywords = [];
+  if (topicVector && tfidfResult.vocabulary.length > 0) {
+    const scores = [];
+    for (let i = 0; i < tfidfResult.vocabulary.length; i++) {
+      scores.push({ word: tfidfResult.vocabulary[i], score: topicVector[i] });
+    }
+    scores.sort((a, b) => b.score - a.score);
+    for (let i = 0; i < Math.min(10, scores.length); i++) {
+      if (scores[i].score > 0.03) {
+        keywords.push(scores[i].word);
+      }
+    }
+  }
+  
+  // 【改善】全体で頻出する単語を本題キーワードに追加
+  if (tfidfResult.df) {
+    const totalSegments = segments.length;
+    const frequentWords = [];
+    
+    for (const [word, count] of tfidfResult.df) {
+      // 30%以上のセグメントに出現する単語
+      if (count >= totalSegments * 0.3 && !keywords.includes(word)) {
+        frequentWords.push({ word, count });
+      }
+    }
+    
+    frequentWords.sort((a, b) => b.count - a.count);
+    for (const fw of frequentWords.slice(0, 5)) {
+      if (!keywords.includes(fw.word)) {
+        keywords.push(fw.word);
+      }
+    }
+  }
+  
+  // フォールバック
+  if (keywords.length === 0) {
+    const allTokens = targetSegments.slice(0, introCount).flatMap(s => tokenize(s.text));
+    const freq = new Map();
+    for (const t of allTokens) {
+      freq.set(t.word, (freq.get(t.word) || 0) + (t.weight || 1));
+    }
+    const sorted = [...freq.entries()].sort((a, b) => b[1] - a[1]);
+    for (let i = 0; i < Math.min(8, sorted.length); i++) {
+      keywords.push(sorted[i][0]);
+    }
+  }
+  
+  return {
+    text: keywords.slice(0, 5).join(' / ') || '会話',
+    keywords: keywords.slice(0, 15),
+    vector: topicVector,
+    skippedCount: startIndex,
+    startIndex
+  };
+}
+
+// ============================================================
+// ログ分析メイン処理
+// ============================================================
+
+async function analyzeLog(inputText, userTopic) {
+  const results = {
+    topic: null,
+    segments: [],
+    clusters: null,
+    flow: [],
+    stats: {},
+    analysisInfo: {}
+  };
+  
+  try {
+    updateProgress(10, 'テキスト前処理中...');
+    await nextFrame();
+    
+    // 全体のノイズ除去
+    const cleanedInput = removeNoise(inputText);
+    
+    updateProgress(15, 'セグメント分割中...');
+    await nextFrame();
+    
+    const segments = splitIntoSegments(cleanedInput);
+    if (segments.length === 0) {
+      throw new Error('分析可能なテキストが見つかりませんでした');
+    }
+    
+    // 挨拶セグメント数をカウント
+    const greetingCount = segments.filter(s => s.isGreeting).length;
+    
+    updateProgress(30, 'TF-IDF計算中...');
+    await nextFrame();
+    
+    const documents = segments.map(s => s.text);
+    const tfidfResult = computeTfIdf(documents);
+    
+    updateProgress(40, '本題を推定中...');
+    await nextFrame();
+    
+    let topicInfo;
+    if (userTopic && userTopic.trim()) {
+      const topicTokens = tokenize(userTopic);
+      const keywords = topicTokens.map(t => t.word);
+      
+      // ユーザー指定の場合も頻出語を追加
+      if (tfidfResult.df) {
+        const totalSegments = segments.length;
+        for (const [word, count] of tfidfResult.df) {
+          if (count >= totalSegments * 0.25 && !keywords.includes(word)) {
+            keywords.push(word);
+          }
+        }
+      }
+      
+      const introVectors = tfidfResult.vectors.slice(0, Math.min(5, segments.length));
+      const topicVector = averageVectors(introVectors);
+      
+      topicInfo = {
+        text: userTopic,
+        keywords: keywords.length > 0 ? keywords.slice(0, 15) : [userTopic],
+        vector: topicVector,
+        isAuto: false,
+        skippedCount: 0
+      };
+    } else {
+      topicInfo = estimateMainTopic(segments, tfidfResult);
+      topicInfo.isAuto = true;
+    }
+    results.topic = topicInfo;
+    
+    // 分析情報を記録
+    results.analysisInfo = {
+      totalSegments: segments.length,
+      greetingSegments: greetingCount,
+      skippedForTopic: topicInfo.skippedCount,
+      vocabularySize: tfidfResult.vocabulary.length,
+      topicKeywords: topicInfo.keywords.length
+    };
+    
+    updateProgress(50, 'トピッククラスタリング中...');
+    await nextFrame();
+    
+    const k = estimateK(tfidfResult.vectors.length);
+    const clustering = kMeansClustering(tfidfResult.vectors, k);
+    results.clusters = { k, ...clustering };
+    
+    // メインクラスタを特定
+    let mainCluster = 0;
+    let bestSim = -1;
+    if (topicInfo.vector) {
+      for (let i = 0; i < clustering.centroids.length; i++) {
+        const sim = cosineSimilarity(topicInfo.vector, clustering.centroids[i]);
+        if (sim > bestSim) {
+          bestSim = sim;
+          mainCluster = i;
+        }
+      }
+    }
+    
+    updateProgress(60, 'スコア計算中...');
+    await nextFrame();
+    
+    // 【改善3】前セグメントとの比較を含むスコア計算
+    let cumulativeDeviation = 0;
+    let prevVector = null;
+    let prevScore = 0;
+    
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const vec = tfidfResult.vectors[i];
+      const cluster = clustering.labels[i];
+      
+      // === 1. ベース類似度（本題との距離）===
+      let baseSimilarity = 0;
+      if (topicInfo.vector) {
+        baseSimilarity = cosineSimilarity(vec, topicInfo.vector);
+      }
+      
+      // === 2. キーワード直接マッチング（重み付き）===
+      const segTokens = tfidfResult.docTokens[i];
+      const topWords = [];
+      if (segTokens) {
+        const sorted = [...segTokens.entries()].sort((a, b) => b[1] - a[1]);
+        for (let j = 0; j < Math.min(8, sorted.length); j++) {
+          topWords.push(sorted[j][0]);
+        }
+      }
+      
+      let keywordMatchCount = 0;
+      const matchedTopicWords = [];
+      for (const w of topWords) {
+        for (const kw of topicInfo.keywords) {
+          if (w === kw) {
+            keywordMatchCount += 1.5; // 完全一致は高得点
+            if (!matchedTopicWords.includes(w)) matchedTopicWords.push(w);
+            break;
+          } else if (w.includes(kw) || kw.includes(w)) {
+            keywordMatchCount += 0.8; // 部分一致
+            if (!matchedTopicWords.includes(w)) matchedTopicWords.push(w);
+            break;
+          }
+        }
+      }
+      const keywordBonus = Math.min(0.35, keywordMatchCount * 0.07);
+      
+      // === 3. 前セグメントとの連続性 ===
+      let continuityScore = 1.0;
+      let continuityBonus = 0;
+      if (prevVector) {
+        continuityScore = cosineSimilarity(vec, prevVector);
+        // 前セグメントが本題寄りで、連続性が高い場合はボーナス
+        if (prevScore <= 40 && continuityScore > 0.5) {
+          continuityBonus = (continuityScore - 0.5) * 0.2;
+        }
+      }
+      
+      // 連続性が低い（急な話題変化）→ ペナルティ（ただし本題に戻る場合は軽減）
+      let discontinuityPenalty = 0;
+      if (continuityScore < 0.25 && baseSimilarity < 0.4) {
+        discontinuityPenalty = (0.25 - continuityScore) * 0.4;
+      }
+      
+      // === 4. サプライズスコア ===
+      let surpriseScore = 0;
+      if (segTokens && tfidfResult.idf) {
+        for (const [word, count] of segTokens) {
+          const idfValue = tfidfResult.idf.get(word) || 0;
+          if (idfValue > 2.0 && !topicInfo.keywords.includes(word)) {
+            surpriseScore += idfValue * 0.03;
+          }
+        }
+      }
+      surpriseScore = Math.min(0.15, surpriseScore);
+      
+      // === 5. 累積脱線ペナルティ ===
+      const cumulativePenalty = cumulativeDeviation > 150 ? 0.12 : 
+                                cumulativeDeviation > 80 ? 0.06 : 
+                                cumulativeDeviation > 40 ? 0.03 : 0;
+      
+      // === 6. クラスタボーナス ===
+      const clusterBonus = (cluster === mainCluster) ? 0.15 : 0;
+      
+      let clusterSim = 0;
+      if (clustering.centroids[cluster] && clustering.centroids[mainCluster]) {
+        clusterSim = cosineSimilarity(clustering.centroids[cluster], clustering.centroids[mainCluster]);
+      }
+      const relatedBonus = clusterSim > 0.35 ? clusterSim * 0.1 : 0;
+      
+      // === 7. 挨拶セグメントの特別処理 ===
+      const greetingPenalty = seg.isGreeting ? 0.15 : 0;
+      
+      // === 最終スコア計算 ===
+      const positiveFactors = baseSimilarity + keywordBonus + clusterBonus + relatedBonus + continuityBonus;
+      const negativeFactors = discontinuityPenalty + surpriseScore + cumulativePenalty + greetingPenalty;
+      
+      const finalSimilarity = Math.max(0, Math.min(1, positiveFactors - negativeFactors));
+      
+      let deviationScore = Math.round((1 - finalSimilarity) * 100);
+      
+      // 短文補正（より緩やかに）
+      if (seg.text.length < 60) {
+        deviationScore = Math.round(deviationScore * 0.8 + 30 * 0.2);
+      }
+      
+      deviationScore = Math.max(0, Math.min(100, deviationScore));
+      
+      // === 累積脱線度を更新 ===
+      if (deviationScore > 45) {
+        cumulativeDeviation += (deviationScore - 45) * 0.8;
+      } else {
+        cumulativeDeviation = Math.max(0, cumulativeDeviation - 25);
+      }
+      
+      // === 変化量の計算 ===
+      const changeAmount = i > 0 ? deviationScore - prevScore : 0;
+      
+      // === 理由生成 ===
+      let reason = '';
+      let reasonDetail = '';
+      
+      if (seg.isGreeting) {
+        reason = '挨拶・雑談';
+        reasonDetail = '冒頭の会話';
+      } else if (deviationScore <= 25) {
+        reason = matchedTopicWords.length > 0 
+          ? `本題 (${matchedTopicWords.slice(0, 2).join(', ')})`
+          : '本題の文脈';
+        reasonDetail = `類似度: ${(finalSimilarity * 100).toFixed(0)}%`;
+      } else if (deviationScore <= 50) {
+        if (Math.abs(changeAmount) > 20) {
+          reason = changeAmount > 0 ? `話題変化 (+${changeAmount}%)` : `本題に回帰`;
+        } else {
+          reason = `関連トピック`;
+        }
+        reasonDetail = matchedTopicWords.length > 0 ? `キーワード: ${matchedTopicWords[0]}` : '';
+      } else if (deviationScore <= 75) {
+        if (discontinuityPenalty > 0.1) {
+          reason = `急な話題転換`;
+        } else if (seg.hasTransition) {
+          reason = `話題転換マーカー検出`;
+        } else {
+          reason = `脱線 (${topWords[0] || '?'})`;
+        }
+        reasonDetail = `連続性: ${(continuityScore * 100).toFixed(0)}%`;
+      } else {
+        reason = `本題と無関係`;
+        reasonDetail = topWords.slice(0, 2).join(', ');
+      }
+      
+      results.segments.push({
+        index: i,
+        text: seg.text,
+        originalText: seg.originalText,
+        score: deviationScore,
+        similarity: finalSimilarity,
+        cluster,
+        topWords,
+        matchedTopicWords,
+        reason,
+        reasonDetail,
+        hasTransition: seg.hasTransition,
+        isGreeting: seg.isGreeting,
+        continuityScore,
+        changeAmount
+      });
+      
+      // 次のイテレーション用に保存
+      prevVector = vec;
+      prevScore = deviationScore;
+      
+      if (i % 5 === 0) {
+        updateProgress(60 + Math.round(30 * i / segments.length), `セグメント ${i + 1}/${segments.length} 分析中...`);
+        await nextFrame();
+      }
+    }
+    
+    updateProgress(92, '話題の流れを生成中...');
+    await nextFrame();
+    
+    // 【改善4】トピックシフト検出を含むフロー生成
+    let currentChapter = null;
+    let chapterHistory = [];
+    
+    for (let i = 0; i < results.segments.length; i++) {
+      const seg = results.segments[i];
+      const level = getLevel(seg.score);
+      
+      // チャプターラベルの決定
+      let chapterLabel;
+      if (seg.isGreeting) {
+        chapterLabel = '挨拶';
+      } else if (seg.score <= 35) {
+        chapterLabel = '本題';
+      } else if (seg.score <= 55) {
+        chapterLabel = seg.topWords[0] || '関連';
+      } else {
+        chapterLabel = seg.topWords[0] || level.label;
+      }
+      
+      // 新しいチャプターかどうかの判定
+      const isNewChapter = !currentChapter || 
+        (currentChapter.label !== chapterLabel && (
+          seg.hasTransition || 
+          Math.abs(seg.score - currentChapter.lastScore) > 30 ||
+          Math.abs(seg.changeAmount) > 25
+        ));
+      
+      if (isNewChapter) {
+        currentChapter = {
+          label: chapterLabel,
+          startIndex: i + 1,
+          score: seg.score,
+          lastScore: seg.score,
+          segmentCount: 1
+        };
+        results.flow.push(currentChapter);
+        chapterHistory.push(chapterLabel);
+      } else {
+        currentChapter.lastScore = seg.score;
+        currentChapter.segmentCount++;
+      }
+    }
+    
+    // 統計計算
+    const scores = results.segments.map(s => s.score);
+    const nonGreetingScores = results.segments.filter(s => !s.isGreeting).map(s => s.score);
+    
+    results.stats = {
+      total: results.segments.length,
+      average: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+      averageExcludingGreeting: nonGreetingScores.length > 0 
+        ? Math.round(nonGreetingScores.reduce((a, b) => a + b, 0) / nonGreetingScores.length)
+        : 0,
+      max: Math.max(...scores),
+      onTopic: results.segments.filter(s => s.score <= 40).length,
+      offTopic: results.segments.filter(s => s.score > 60).length,
+      topicCount: k
+    };
+    
+    updateProgress(100, '完了');
+    
+  } catch (error) {
+    console.error('Analysis error:', error);
+    throw error;
+  }
+  
+  return results;
+}
+
+// ============================================================
+// 描画関数
+// ============================================================
+
+function drawLineGraph(canvas, segments) {
+  if (!canvas || segments.length === 0) return;
+  
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width || 300;
+  const h = rect.height || 200;
+  
+  canvas.width = w * 2;
+  canvas.height = h * 2;
+  
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, w, h);
+  
+  const padL = 45, padR = 20, padT = 25, padB = 35;
+  const gw = w - padL - padR;
+  const gh = h - padT - padB;
+  
+  // グリッド
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + gh * i / 4;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+  }
+  
+  // Y軸ラベル
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  ['100%', '75%', '50%', '25%', '0%'].forEach((label, i) => {
+    ctx.fillText(label, padL - 8, padT + gh * i / 4 + 4);
+  });
+  
+  // 50%ライン（黄色）
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  const y50 = padT + gh * 0.5;
+  ctx.beginPath();
+  ctx.moveTo(padL, y50);
+  ctx.lineTo(w - padR, y50);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  const step = segments.length > 1 ? gw / (segments.length - 1) : 0;
+  const points = segments.map((s, i) => ({
+    x: padL + i * step,
+    y: padT + gh * (s.score / 100),
+    score: s.score,
+    topic: s.topWords ? s.topWords[0] : '',
+    isGreeting: s.isGreeting
+  }));
+  
+  // エリア塗りつぶし
+  ctx.fillStyle = 'rgba(249, 115, 22, 0.15)';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT + gh);
+  points.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(points[points.length - 1].x, padT + gh);
+  ctx.closePath();
+  ctx.fill();
+  
+  // ライン
+  ctx.strokeStyle = '#f97316';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  points.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.stroke();
+  
+  // ドット
+  points.forEach((p, i) => {
+    const level = getLevel(p.score);
+    ctx.fillStyle = p.isGreeting ? '#64748b' : level.bg;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    
+    // 脱線セグメントにラベル表示
+    if (p.score >= 55 && p.topic && !p.isGreeting) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.topic.slice(0, 6), p.x, p.y - 14);
+    }
+  });
+  
+  // X軸ラベル
+  ctx.fillStyle = '#64748b';
+  ctx.font = '9px sans-serif';
+  ctx.textAlign = 'center';
+  const labelInterval = Math.max(1, Math.ceil(segments.length / 10));
+  points.forEach((p, i) => {
+    if (i % labelInterval === 0 || i === points.length - 1) {
+      ctx.fillText(`#${i + 1}`, p.x, h - 12);
+    }
+  });
+}
+
+function drawDeviationMap(svg, segments) {
+  if (!svg || segments.length === 0) return;
+  
+  const rect = svg.getBoundingClientRect();
+  const w = rect.width || 350;
+  const h = rect.height || 380;
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxRadius = Math.min(w, h) / 2 - 55;
+  
+  while (svg.firstChild) {
+    svg.removeChild(svg.firstChild);
+  }
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  
+  const ns = 'http://www.w3.org/2000/svg';
+  
+  // 同心円
+  [25, 50, 75, 100].forEach(p => {
+    const r = maxRadius * p / 100;
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', cx);
+    circle.setAttribute('cy', cy);
+    circle.setAttribute('r', r);
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', p === 50 ? '#eab308' : '#334155');
+    circle.setAttribute('stroke-width', p === 50 ? '2' : '1');
+    if (p === 50) circle.setAttribute('stroke-dasharray', '6,4');
+    svg.appendChild(circle);
+  });
+  
+  // 中心（本題）
+  const centerCircle = document.createElementNS(ns, 'circle');
+  centerCircle.setAttribute('cx', cx);
+  centerCircle.setAttribute('cy', cy);
+  centerCircle.setAttribute('r', 26);
+  centerCircle.setAttribute('fill', '#0d9488');
+  svg.appendChild(centerCircle);
+  
+  const centerText = document.createElementNS(ns, 'text');
+  centerText.setAttribute('x', cx);
+  centerText.setAttribute('y', cy + 5);
+  centerText.setAttribute('text-anchor', 'middle');
+  centerText.setAttribute('fill', '#fff');
+  centerText.setAttribute('font-size', '12');
+  centerText.setAttribute('font-weight', 'bold');
+  centerText.textContent = '本題';
+  svg.appendChild(centerText);
+  
+  // ノード配置
+  const nodes = segments.map((s, i) => {
+    const angle = (i / segments.length) * Math.PI * 2 - Math.PI / 2;
+    const distance = maxRadius * s.score / 100;
+    return {
+      x: cx + Math.cos(angle) * distance,
+      y: cy + Math.sin(angle) * distance,
+      ...s,
+      idx: i
+    };
+  });
+  
+  // 接続線
+  const pathParts = [`M ${cx} ${cy}`];
+  nodes.forEach(n => pathParts.push(`L ${n.x} ${n.y}`));
+  
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', pathParts.join(' '));
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', '#475569');
+  path.setAttribute('stroke-width', '1.5');
+  svg.appendChild(path);
+  
+  // ノード描画
+  nodes.forEach((n, i) => {
+    const level = getLevel(n.score);
+    const g = document.createElementNS(ns, 'g');
+    
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('cx', n.x);
+    circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', n.score >= 50 ? 16 : 12);
+    circle.setAttribute('fill', n.isGreeting ? '#64748b' : level.bg);
+    circle.setAttribute('stroke', '#0f172a');
+    circle.setAttribute('stroke-width', '2');
+    g.appendChild(circle);
+    
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('x', n.x);
+    text.setAttribute('y', n.y + 4);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('fill', '#fff');
+    text.setAttribute('font-size', '10');
+    text.setAttribute('font-weight', 'bold');
+    text.textContent = String(i + 1);
+    g.appendChild(text);
+    
+    // ラベル
+    if (n.score >= 50 && n.topWords && n.topWords[0] && !n.isGreeting) {
+      const labelStr = n.topWords[0].slice(0, 8);
+      const bbox = { width: labelStr.length * 9 + 14, height: 20 };
+      
+      const labelBg = document.createElementNS(ns, 'rect');
+      labelBg.setAttribute('x', n.x - bbox.width / 2);
+      labelBg.setAttribute('y', n.y - 38);
+      labelBg.setAttribute('width', bbox.width);
+      labelBg.setAttribute('height', bbox.height);
+      labelBg.setAttribute('rx', '6');
+      labelBg.setAttribute('fill', '#1e293b');
+      labelBg.setAttribute('stroke', level.bg);
+      g.appendChild(labelBg);
+      
+      const labelText = document.createElementNS(ns, 'text');
+      labelText.setAttribute('x', n.x);
+      labelText.setAttribute('y', n.y - 24);
+      labelText.setAttribute('text-anchor', 'middle');
+      labelText.setAttribute('fill', '#e2e8f0');
+      labelText.setAttribute('font-size', '10');
+      labelText.textContent = labelStr;
+      g.appendChild(labelText);
+    }
+    
+    svg.appendChild(g);
+  });
+}
+
+// ============================================================
+// ログ分析UI更新
+// ============================================================
+
+function renderLogResults(results) {
+  $('log-topic-display').textContent = results.topic.text;
+  if (results.topic.isAuto) {
+    $('log-auto-badge').classList.remove('hide');
+  } else {
+    $('log-auto-badge').classList.add('hide');
+  }
+  
+  // キーワード表示
+  const kwContainer = $('log-keywords');
+  kwContainer.innerHTML = '';
+  results.topic.keywords.slice(0, 12).forEach((kw, i) => {
+    const tag = document.createElement('span');
+    tag.className = i < 4 ? 'keyword-tag main' : 'keyword-tag';
+    tag.textContent = kw;
+    kwContainer.appendChild(tag);
+  });
+  
+  // 分析情報
+  const infoDiv = $('log-analysis-details');
+  const info = results.analysisInfo;
+  infoDiv.innerHTML = `
+    セグメント数: ${info.totalSegments} | 
+    挨拶スキップ: ${info.skippedForTopic}件 | 
+    語彙数: ${info.vocabularySize} | 
+    本題キーワード: ${info.topicKeywords}語
+  `;
+  
+  // 話題の流れ
+  const flowContainer = $('log-flow');
+  flowContainer.innerHTML = '';
+  const flowItems = document.createElement('div');
+  flowItems.className = 'flow-items';
+  
+  results.flow.forEach((chapter, i) => {
+    if (i > 0) {
+      const arrow = document.createElement('span');
+      arrow.className = 'flow-arrow';
+      arrow.textContent = '→';
+      flowItems.appendChild(arrow);
+    }
+    const item = document.createElement('span');
+    item.className = 'flow-item';
+    const level = getLevel(chapter.score);
+    item.style.backgroundColor = chapter.label === '挨拶' ? '#64748b' : level.bg;
+    item.textContent = `#${chapter.startIndex} ${chapter.label}`;
+    if (chapter.segmentCount > 1) {
+      item.textContent += ` (${chapter.segmentCount})`;
+    }
+    flowItems.appendChild(item);
+  });
+  flowContainer.appendChild(flowItems);
+  $('log-chapter-count').textContent = `${results.flow.length}章`;
+  
+  // グラフ描画
+  requestAnimationFrame(() => {
+    drawLineGraph($('log-graph'), results.segments);
+  });
+  
+  requestAnimationFrame(() => {
+    drawDeviationMap($('log-map'), results.segments);
+  });
+  
+  // セグメント一覧
+  const segContainer = $('log-segments');
+  segContainer.innerHTML = '';
+  
+  results.segments.forEach(seg => {
+    const level = getLevel(seg.score);
+    
+    const item = document.createElement('div');
+    item.className = `segment-item border-${seg.isGreeting ? 'yellow' : level.color}`;
+    
+    const header = document.createElement('div');
+    header.className = 'segment-header';
+    
+    const num = document.createElement('span');
+    num.className = 'segment-num';
+    num.textContent = `#${seg.index + 1}`;
+    if (seg.isGreeting) {
+      num.textContent += ' 📢';
+    }
+    header.appendChild(num);
+    
+    const scoreSpan = document.createElement('span');
+    scoreSpan.className = `segment-score ${seg.isGreeting ? 'yellow' : level.color}`;
+    scoreSpan.textContent = `${level.emoji} ${seg.score}% ${seg.isGreeting ? '挨拶' : level.label}`;
+    header.appendChild(scoreSpan);
+    
+    item.appendChild(header);
+    
+    const textDiv = document.createElement('div');
+    textDiv.className = 'segment-text';
+    const displayText = seg.text.length > 350 ? seg.text.slice(0, 350) + '...' : seg.text;
+    textDiv.textContent = displayText;
+    item.appendChild(textDiv);
+    
+    const meta = document.createElement('div');
+    meta.className = 'segment-meta';
+    
+    const reasonText = document.createTextNode('💭 ' + seg.reason + ' ');
+    meta.appendChild(reasonText);
+    
+    if (seg.reasonDetail) {
+      const detailSpan = document.createElement('span');
+      detailSpan.style.color = 'var(--text-muted)';
+      detailSpan.textContent = `(${seg.reasonDetail}) `;
+      meta.appendChild(detailSpan);
+    }
+    
+    seg.topWords.slice(0, 3).forEach(word => {
+      const tag = document.createElement('span');
+      tag.className = 'segment-tag';
+      tag.textContent = word;
+      meta.appendChild(tag);
+    });
+    
+    if (seg.matchedTopicWords.length > 0) {
+      const matchTag = document.createElement('span');
+      matchTag.className = 'segment-tag';
+      matchTag.style.backgroundColor = '#0d9488';
+      matchTag.style.color = '#fff';
+      matchTag.textContent = '✓ ' + seg.matchedTopicWords.slice(0, 2).join(', ');
+      meta.appendChild(matchTag);
+    }
+    
+    if (seg.hasTransition) {
+      const transTag = document.createElement('span');
+      transTag.className = 'segment-tag';
+      transTag.style.backgroundColor = '#f97316';
+      transTag.style.color = '#fff';
+      transTag.textContent = '🔄 転換';
+      meta.appendChild(transTag);
+    }
+    
+    item.appendChild(meta);
+    segContainer.appendChild(item);
+  });
+  
+  $('log-segment-count').textContent = `${results.segments.length}件`;
+  
+  // 統計
+  $('log-stat-total').textContent = results.stats.total;
+  $('log-stat-avg').textContent = results.stats.average + '%';
+  $('log-stat-avg').className = 'stat-value ' + getLevel(results.stats.average).color;
+  $('log-stat-avg-inline').textContent = results.stats.average + '%';
+  $('log-stat-avg-inline').className = getLevel(results.stats.average).color;
+  $('log-stat-max').textContent = results.stats.max + '%';
+  $('log-stat-ontopic').textContent = results.stats.onTopic;
+  $('log-stat-offtopic').textContent = results.stats.offTopic;
+}
+
+// ============================================================
+// リアルタイムモード
+// ============================================================
+
+function initRealtimeSession() {
+  rtState.segments = [];
+  rtState.topicInfo = null;
+  rtState.topicVector = null;
+  rtState.vocabulary = [];
+  rtState.idf = new Map();
+  rtState.accumulatedText = '';
+}
+
+function updateRtMeter(score) {
+  const level = getLevel(score);
+  $('rt-meter-value').textContent = score + '%';
+  $('rt-meter-value').className = 'meter-value ' + level.color;
+  $('rt-meter-fill').style.width = score + '%';
+  $('rt-meter-fill').className = 'meter-fill bg-' + level.color;
+  $('rt-meter-status').textContent = level.emoji + ' ' + level.label;
+}
+
+function updateRtStats() {
+  const segs = rtState.segments;
+  const total = segs.length;
+  const avg = total > 0 ? Math.round(segs.reduce((a, b) => a + b.score, 0) / total) : 0;
+  const onTopic = segs.filter(s => s.score <= 40).length;
+  const offTopic = segs.filter(s => s.score > 60).length;
+  
+  $('rt-stat-total').textContent = total;
+  $('rt-stat-avg').textContent = avg + '%';
+  $('rt-stat-avg').className = 'stat-value ' + getLevel(avg).color;
+  $('rt-stat-ontopic').textContent = onTopic;
+  $('rt-stat-offtopic').textContent = offTopic;
+  $('rt-avg').textContent = avg;
+  $('rt-seg-count').textContent = total + '件';
+}
+
+function addRtSegment(seg) {
+  const container = $('rt-segments');
+  
+  if (rtState.segments.length === 1) {
+    container.innerHTML = '';
+  }
+  
+  const level = getLevel(seg.score);
+  
+  const item = document.createElement('div');
+  item.className = `segment-item border-${level.color}`;
+  
+  const header = document.createElement('div');
+  header.className = 'segment-header';
+  
+  const num = document.createElement('span');
+  num.className = 'segment-num';
+  num.textContent = `#${seg.index + 1} ${seg.time}`;
+  header.appendChild(num);
+  
+  const scoreSpan = document.createElement('span');
+  scoreSpan.className = `segment-score ${level.color}`;
+  scoreSpan.textContent = `${level.emoji} ${seg.score}%`;
+  header.appendChild(scoreSpan);
+  
+  item.appendChild(header);
+  
+  const textDiv = document.createElement('div');
+  textDiv.className = 'segment-text';
+  textDiv.textContent = seg.text.length > 200 ? seg.text.slice(0, 200) + '...' : seg.text;
+  item.appendChild(textDiv);
+  
+  const meta = document.createElement('div');
+  meta.className = 'segment-meta';
+  meta.textContent = '💭 ' + seg.reason;
+  item.appendChild(meta);
+  
+  container.appendChild(item);
+  container.scrollTop = container.scrollHeight;
+}
+
+function analyzeRtSegment(text) {
+  if (!text || text.trim().length < 10) return null;
+  
+  // ノイズ除去
+  const cleanedText = removeNoise(text);
+  if (!cleanedText || cleanedText.length < 8) return null;
+  
+  const tokens = tokenize(cleanedText);
+  if (tokens.length === 0) return null;
+  
+  const isGreeting = isGreetingSegment(cleanedText);
+  
+  // 最初の非挨拶セグメントで本題を設定
+  if (!rtState.topicInfo) {
+    if (rtState.userTopic) {
+      const topicTokens = tokenize(rtState.userTopic);
+      rtState.topicInfo = {
+        text: rtState.userTopic,
+        keywords: topicTokens.length > 0 ? topicTokens.map(t => t.word) : [rtState.userTopic],
+        isAuto: false
+      };
+    } else if (!isGreeting) {
+      const keywords = tokens.slice(0, 6).map(t => t.word);
+      rtState.topicInfo = {
+        text: keywords.slice(0, 4).join(' / ') || '会話',
+        keywords,
+        isAuto: true
+      };
+    }
+    
+    if (rtState.topicInfo) {
+      $('rt-topic-display').textContent = rtState.topicInfo.text;
+      if (rtState.topicInfo.isAuto) {
+        $('rt-auto-badge').classList.remove('hide');
+      }
+      
+      const kwContainer = $('rt-keywords');
+      kwContainer.innerHTML = '';
+      rtState.topicInfo.keywords.slice(0, 6).forEach((kw, i) => {
+        const tag = document.createElement('span');
+        tag.className = i < 2 ? 'keyword-tag main' : 'keyword-tag';
+        tag.textContent = kw;
+        kwContainer.appendChild(tag);
+      });
+    }
+  }
+  
+  // 本題がまだない場合（挨拶のみ）
+  if (!rtState.topicInfo) {
+    return {
+      index: rtState.segments.length,
+      text: cleanedText,
+      score: 50,
+      reason: '挨拶・雑談',
+      words: tokens.map(t => t.word),
+      topWords: tokens.slice(0, 3).map(t => t.word),
+      time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      isGreeting: true
+    };
+  }
+  
+  // 語彙更新
+  for (const t of tokens) {
+    if (!rtState.vocabulary.includes(t.word)) {
+      rtState.vocabulary.push(t.word);
+    }
+  }
+  
+  // 本題との類似度計算
+  const topicKeywords = new Set(rtState.topicInfo.keywords);
+  const segWords = tokens.map(t => t.word);
+  
+  let matchCount = 0;
+  const matchedWords = [];
+  for (const w of segWords) {
+    if (topicKeywords.has(w)) {
+      matchCount += 1.5;
+      matchedWords.push(w);
+    } else {
+      for (const tk of topicKeywords) {
+        if (w.includes(tk) || tk.includes(w)) {
+          matchCount += 0.7;
+          if (!matchedWords.includes(w)) matchedWords.push(w);
+          break;
+        }
+      }
+    }
+  }
+  
+  const similarity = Math.min(1, matchCount / Math.max(1, topicKeywords.size * 1.2));
+  let score = Math.round((1 - similarity) * 100);
+  
+  // 短文・挨拶補正
+  if (cleanedText.length < 40) {
+    score = Math.round(score * 0.7 + 35 * 0.3);
+  }
+  if (isGreeting) {
+    score = Math.max(45, score);
+  }
+  
+  score = Math.max(0, Math.min(100, score));
+  
+  // 理由生成
+  let reason = '';
+  if (isGreeting) {
+    reason = '挨拶・雑談';
+  } else if (score <= 25) {
+    reason = matchedWords.length > 0 ? `本題 (${matchedWords.slice(0, 2).join(', ')})` : '本題を継続';
+  } else if (score <= 50) {
+    reason = '関連話題';
+  } else if (score <= 75) {
+    reason = '本題から離れている';
+  } else {
+    reason = '本題と無関係';
+  }
+  
+  return {
+    index: rtState.segments.length,
+    text: cleanedText,
+    score,
+    reason,
+    words: segWords,
+    topWords: segWords.slice(0, 3),
+    time: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    isGreeting
+  };
+}
+
+function processRtText() {
+  const text = rtState.accumulatedText.trim();
+  if (!text || text.length < 10) return;
+  
+  rtState.accumulatedText = '';
+  $('rt-current-text').textContent = '';
+  $('rt-current-speech').classList.add('hide');
+  
+  const seg = analyzeRtSegment(text);
+  if (!seg) return;
+  
+  rtState.segments.push(seg);
+  
+  updateRtMeter(seg.score);
+  addRtSegment(seg);
+  updateRtStats();
+  
+  requestAnimationFrame(() => {
+    drawLineGraph($('rt-graph'), rtState.segments);
+    drawDeviationMap($('rt-map'), rtState.segments);
+  });
+}
+
+function startRecording() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    showError('このブラウザは音声認識に対応していません');
+    return;
+  }
+  
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then(() => {
+      rtState.recognition = new SpeechRecognition();
+      rtState.recognition.lang = 'ja-JP';
+      rtState.recognition.continuous = true;
+      rtState.recognition.interimResults = true;
+      
+      rtState.recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          if (result.isFinal) {
+            rtState.accumulatedText += result[0].transcript + ' ';
+          } else {
+            interim += result[0].transcript;
+          }
+        }
+        
+        const displayText = rtState.accumulatedText + interim;
+        if (displayText.trim()) {
+          $('rt-current-speech').classList.remove('hide');
+          $('rt-current-text').textContent = displayText;
+        }
+      };
+      
+      rtState.recognition.onend = () => {
+        if (rtState.isRecording) {
+          setTimeout(() => {
+            try {
+              rtState.recognition.start();
+            } catch (e) {
+              console.error('Recognition restart error:', e);
+            }
+          }, 100);
+        }
+      };
+      
+      rtState.recognition.onerror = (event) => {
+        console.error('Recognition error:', event.error);
+        if (event.error === 'not-allowed') {
+          showError('マイクの使用が許可されていません');
+          stopRecording();
+        }
+      };
+      
+      rtState.recognition.start();
+      rtState.isRecording = true;
+      
+      rtState.processInterval = setInterval(processRtText, 5000);
+      
+      $('btn-rt-rec').classList.add('recording');
+      $('btn-rt-rec').innerHTML = '<div class="stop-icon"></div>';
+      $('rt-rec-status').textContent = '🔴 録音中...（5秒ごとに分析）';
+    })
+    .catch((err) => {
+      console.error('Microphone error:', err);
+      showError('マイクにアクセスできませんでした');
+    });
+}
+
+function stopRecording() {
+  rtState.isRecording = false;
+  
+  if (rtState.recognition) {
+    rtState.recognition.stop();
+    rtState.recognition = null;
+  }
+  
+  if (rtState.processInterval) {
+    clearInterval(rtState.processInterval);
+    rtState.processInterval = null;
+  }
+  
+  if (rtState.accumulatedText.trim()) {
+    processRtText();
+  }
+  
+  $('btn-rt-rec').classList.remove('recording');
+  $('btn-rt-rec').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>';
+  $('rt-rec-status').textContent = 'タップで録音開始';
+  $('rt-current-speech').classList.add('hide');
+}
+
+// ============================================================
+// イベントハンドラ
+// ============================================================
+
+// タブ切り替え
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    
+    const mode = tab.dataset.tab;
+    $('realtime-mode').classList.toggle('hide', mode !== 'realtime');
+    $('log-mode').classList.toggle('hide', mode !== 'log');
+  });
+});
+
+// リアルタイムモード
+$('btn-rt-start').addEventListener('click', () => {
+  clearError();
+  rtState.userTopic = $('rt-topic-input').value.trim();
+  initRealtimeSession();
+  
+  $('rt-setup').classList.add('hide');
+  $('rt-session').classList.remove('hide');
+  
+  requestAnimationFrame(() => {
+    drawLineGraph($('rt-graph'), []);
+    drawDeviationMap($('rt-map'), []);
+  });
+});
+
+$('btn-rt-rec').addEventListener('click', () => {
+  if (rtState.isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+});
+
+$('btn-rt-reset').addEventListener('click', () => {
+  stopRecording();
+  initRealtimeSession();
+  clearError();
+  
+  $('rt-topic-input').value = '';
+  $('rt-session').classList.add('hide');
+  $('rt-setup').classList.remove('hide');
+  $('rt-segments').innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px">録音を開始すると表示されます</div>';
+  $('rt-keywords').innerHTML = '';
+  $('rt-topic-display').textContent = '検出中...';
+  $('rt-auto-badge').classList.add('hide');
+  updateRtMeter(0);
+  updateRtStats();
+});
+
+// ログ分析モード
+$('log-text-input').addEventListener('input', () => {
+  $('btn-log-analyze').disabled = !$('log-text-input').value.trim();
+});
+
+$('btn-log-analyze').addEventListener('click', async () => {
+  clearError();
+  
+  const inputText = $('log-text-input').value.trim();
+  const userTopic = $('log-topic-input').value.trim();
+  
+  if (!inputText) {
+    showError('会議ログを入力してください');
+    return;
+  }
+  
+  if (inputText.length < 50) {
+    showError('ログが短すぎます');
+    return;
+  }
+  
+  $('log-setup').classList.add('hide');
+  $('log-loading').classList.remove('hide');
+  $('log-result').classList.add('hide');
+  
+  try {
+    updateProgress(0, '分析を開始します...');
+    await nextFrame();
+    
+    logAnalysisResults = await analyzeLog(inputText, userTopic);
+    
+    renderLogResults(logAnalysisResults);
+    
+    $('log-loading').classList.add('hide');
+    $('log-result').classList.remove('hide');
+    
+  } catch (error) {
+    console.error('Analysis failed:', error);
+    showError('分析中にエラーが発生しました: ' + (error.message || '不明なエラー'));
+    $('log-loading').classList.add('hide');
+    $('log-setup').classList.remove('hide');
+  }
+});
+
+$('btn-log-reset').addEventListener('click', () => {
+  $('log-text-input').value = '';
+  $('log-topic-input').value = '';
+  $('btn-log-analyze').disabled = true;
+  logAnalysisResults = null;
+  clearError();
+  
+  $('log-result').classList.add('hide');
+  $('log-setup').classList.remove('hide');
+});
+
+// ============================================================
+// 初期化
+// ============================================================
+
+function init() {
+  console.log('脱線トラッカー Pro v3 initialized');
+  
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => {
+      if (logAnalysisResults && !$('log-result').classList.contains('hide')) {
+        requestAnimationFrame(() => {
+          drawLineGraph($('log-graph'), logAnalysisResults.segments);
+          drawDeviationMap($('log-map'), logAnalysisResults.segments);
+        });
+      }
+      if (rtState.segments.length > 0 && !$('rt-session').classList.contains('hide')) {
+        requestAnimationFrame(() => {
+          drawLineGraph($('rt-graph'), rtState.segments);
+          drawDeviationMap($('rt-map'), rtState.segments);
+        });
+      }
+    });
+    
+    observer.observe($('log-graph'));
+    observer.observe($('log-map'));
+    observer.observe($('rt-graph'));
+    observer.observe($('rt-map'));
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
